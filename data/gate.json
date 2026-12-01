@@ -1,0 +1,23 @@
+{
+  "_info": "Kvalitetsport for NYE sider (tools/gate.mjs). Sider i data/index-baseline.json beholder indekseringen uansett. En ny side blir indeksert bare når den er sluppet i en påslått bølge (data/waves.json) OG består kravene her. Endres et krav, kjør build og se gate-linja i loggen og data/gate-status.json.",
+  "person": {
+    "minRelativesWithPages": 3,
+    "_minRelativesWithPages": "foreldre, barn, ektefeller og søsken som selv har personside",
+    "requireFame": true,
+    "titleCountsAsFame": false,
+    "_titleCountsAsFame": "false = engelsk Wikipedia-artikkel kreves. true = adelig tittel (P97) eller verv (P39) holder også",
+    "requireLifespanOrTitle": true,
+    "_requireLifespanOrTitle": "mennesker: fødsels- eller dødsdato, tittel (P97) eller verv (P39)",
+    "nonHumanNeedsDescription": true,
+    "_nonHumanNeedsDescription": "guder og sagnfigurer har ingen levetid; de må ha en Wikidata-beskrivelse",
+    "livingNeedsWikipedia": true
+  },
+  "family": {
+    "minIntroParagraphs": 3,
+    "minSources": 1,
+    "minFaq": 2,
+    "minPeople": 10,
+    "minPassingPersons": 5,
+    "_info": "Tre-/familiesider: håndskrevet intro i content/intros.mjs (minst 3 avsnitt, kilder, 2 spørsmål), minst 10 personer i treet (med ektefeller) og minst 5 som består personporten"
+  }
+}

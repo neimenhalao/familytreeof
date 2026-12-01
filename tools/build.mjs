@@ -8,6 +8,7 @@ import { INTROS } from '../content/intros.mjs';
 import { PAIRS } from '../content/pairs.mjs';
 import { DYNASTIES } from '../content/dynasties.mjs';
 import { prepare, explain, blood } from '../site/js/kin.js';
+import { loadGateFiles, makeGate } from './gate.mjs';
 
 const DOMAIN = process.env.SITE_DOMAIN || 'neimenhalao.github.io';
 const BP = (process.env.BASE_PATH ?? (DOMAIN.endsWith('github.io') ? '/familytreeof' : '')).replace(/\/$/, '');
@@ -202,7 +203,14 @@ const pageSlug = (id) => (pageIds.has(id) ? slugFor(P.get(id)) : null);
 for (const id of [...pageIds].sort()) slugFor(P.get(id));
 const purl = (id) => (pageIds.has(id) ? `/person/${SLUGS[id]}/` : null);
 const relCount = (id) => R.parents(id).length + R.children(id).length + R.spouses(id).length + R.siblings(id).length;
-const indexable = (id) => { const p = P.get(id); return !!p.e.wiki && !p.minor && relCount(id) >= 4; };
+// Indeksering: grunnlinjen (sitemap 2026-12-01) beholdes; nye sider må være sluppet i en påslått bølge og bestå kvalitetsporten (tools/gate.mjs, data/gate.json, data/waves.json)
+const GF = await loadGateFiles();
+const gate = makeGate(GF.cfg, { P, R, pageIds, livingAllow: LIVING_ALLOW, intros: INTROS });
+const oldRule = (id) => { const p = P.get(id); return !!p.e.wiki && !p.minor && relCount(id) >= 4; }; // regelen før porten (bare til rapport)
+const indexable = (id) => { const p = P.get(id); if (p.minor) return false; if (GF.baseline.has(purl(id))) return true; return GF.released.persons.has(id) && gate.person(id).ok; };
+const treeIndexable = (T) => GF.baseline.has(`/${T.t.slug}/`) || (GF.released.families.has(T.t.slug) && gate.family(T).ok);
+// en familie i en påslått bølge slipper også personene i treet som består porten
+for (const T of trees) if (GF.released.families.has(T.t.slug)) for (const id of T.all) GF.released.persons.add(id);
 
 // bilder
 const thumb = (id) => { const p = P.get(id); if (!p || p.minor || !IMG[id]) return null; return IMG[id].s; };
@@ -364,8 +372,9 @@ ${related.length ? `<h2>Related family trees</h2><div class="grid">${related.map
 </div>`;
   const ld = [crumbLd(cr), { '@context': 'https://schema.org', '@type': 'WebPage', name: I.title, description: I.desc, url: BASE + path, about: T.t.roots.filter((r) => P.has(r)).map((r) => ({ '@type': 'Thing', name: P.get(r).name, sameAs: `https://www.wikidata.org/wiki/${r}` })) }];
   if ((I.faq || []).length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: I.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-  await write(path, layout({ title: I.title, desc: I.desc, path, body, jsonld: ld, nav: 'trees', image: existsSync(`site/og/${T.t.slug}.png`) ? `/og/${T.t.slug}.png` : '/og.png', scripts: `<script src="${u('/js/tree.js')}?v=${VERSION}" defer></script>` }));
-  sitemap.push(path);
+  const tix = treeIndexable(T);
+  await write(path, layout({ title: I.title, desc: I.desc, path, body, noindex: !tix, jsonld: ld, nav: 'trees', image: existsSync(`site/og/${T.t.slug}.png`) ? `/og/${T.t.slug}.png` : '/og.png', scripts: `<script src="${u('/js/tree.js')}?v=${VERSION}" defer></script>` }));
+  if (tix) sitemap.push(path);
 }
 
 // ---------- Personsider ----------
@@ -743,4 +752,21 @@ await write('/robots.txt', NOINDEX ? 'User-agent: *\nDisallow: /\n' : `User-agen
 await write('/indexnow.json', JSON.stringify(sitemap.map((p) => BASE + p)));
 await writeFile('data/slugs.json', JSON.stringify(SLUGS, null, 0));
 await writeFile('data/excluded-living.txt', excludedLiving.sort().join('\n') + '\n');
+// ---------- kvalitetsport: status (data/gate-status.json, ikke i git) ----------
+{
+  const smSet = new Set(sitemap);
+  const persons = [...pageIds].sort().map((id) => {
+    const p = P.get(id), g = gate.person(id), path = purl(id);
+    return [id, SLUGS[id], p.name, p.e.wiki || '', (treesOf.get(id) || []).join(' '), GF.baseline.has(path) ? 1 : 0, smSet.has(path) ? 1 : 0, g.ok ? 1 : 0, g.fails.join(' '), g.rel, oldRule(id) ? 1 : 0];
+  });
+  const families = trees.map((T) => { const g = gate.family(T); return [T.t.slug, T.t.name, GF.baseline.has(`/${T.t.slug}/`) ? 1 : 0, smSet.has(`/${T.t.slug}/`) ? 1 : 0, g.ok ? 1 : 0, g.fails.join(' '), g.people, g.passing]; });
+  await writeFile('data/gate-status.json', JSON.stringify({ _cols: { persons: ['id', 'slug', 'name', 'enwiki', 'trees', 'baseline', 'indexed', 'gateOk', 'fails', 'relativesWithPages', 'oldRule'], families: ['slug', 'name', 'baseline', 'indexed', 'gateOk', 'fails', 'people', 'passingPersons'] }, wavesOn: GF.released.waves, persons, families }));
+  const missing = [...GF.baseline].filter((x) => !smSet.has(x)).length;
+  const extra = sitemap.filter((x) => !GF.baseline.has(x));
+  const blFail = persons.filter((r) => r[5] && !r[7]).length;
+  const newOk = persons.filter((r) => !r[5] && r[7]).length;
+  console.log(`Kvalitetsport: bølger på: [${GF.released.waves.join(', ')}]. Sitemap ${sitemap.length} = grunnlinje ${GF.baseline.size} − ${missing} manglende + ${extra.length} nye. Dagens indekserte personsider som ville strøket: ${blFail}. Nye personsider som består porten: ${newOk}.`);
+  if (missing) console.warn(`ADVARSEL: ${missing} URL-er fra grunnlinjen mangler i sitemap (data/index-baseline.json).`);
+  if (extra.length) console.log(`Nye URL-er i sitemap (ikke i grunnlinjen): ${extra.slice(0, 10).join(', ')}${extra.length > 10 ? ' …' : ''}`);
+}
 console.log(`Bygget: ${trees.length} trær, ${nPages} personsider (${nIndexed} indekserbare), ${pairPages.length} par-sider, graf ${G.n.length} personer. ${excludedLiving.length} levende personer utelatt. Base ${BASE}${NOINDEX ? ' (NOINDEX)' : ''}`);

@@ -3,3 +3,4 @@ dist/
 data/*.log
 data/img-cache/
 .claude/
+data/gate-status.json

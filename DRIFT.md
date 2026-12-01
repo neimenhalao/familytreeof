@@ -32,13 +32,24 @@ Brukes av COO-ens daglige økt. Hold dokumentet oppdatert – det er hukommelsen
 | `site/js/maker.js` | Tre-makeren (`/make-your-own-family-tree/`); blanke maler bygges i `build.mjs` (`blankPedigree`) |
 | `data/slugs.json` | **Stabile URL-er per person. Ikke slett** – nye personer får nye slugger, gamle endres aldri |
 | `data/excluded-living.txt` | Levende personer med Wikipedia-artikkel som er utelatt (til manuell vurdering) |
+| `tools/gate.mjs` + `data/gate.json` | **Kvalitetsport** for nye sider (krav kan justeres i JSON uten kodeendring). Se «Vekst i bølger» |
+| `data/index-baseline.json` | **Grunnlinjen:** de 4 193 URL-ene i sitemap 2026-12-01. De beholder index og sitemap uansett porten. Ikke rediger for hånd |
+| `data/waves.json` | **Bølger:** hvilke nye personer (QID) og familier (tre-slug) som slippes til indeksering. `"enabled": true` = sluppet |
+| `data/gate-status.json` | Lages av hvert bygg (ikke i git): per person og familie grunnlinje, indeksert, port ok/grunner |
+| `tools/families.mjs` → `data/families.json` | Kandidatfamilier fra Wikidata (P53 brukt av minst 12 mennesker, engelsk artikkel) |
+| `tools/pageviews.mjs` → `data/pageviews.json` | Etterspørsel: snitt visninger/måned på engelsk Wikipedia (Wikimedia Pageviews API, 12 mnd) for kandidater og trær. `tools/tree-articles.mjs` = artikkel per tre |
+| `data/sc-queries.tsv` | Søk fra Search Console (lest av for hånd, bare lesing). Oppdateres i mandagsrutinen |
+| `tools/queue.mjs` → `data/queue.json`, `data/dynasty-list.json` | Prioritert kø (etterspørsel, port, planlagt bølge) og listen over familier som skal få egen tekst og tidslinje. `--write-wave` skriver neste avslåtte bølge |
+| `content/dynasty-template.mjs` | Mal for egen tekst og tidslinje (som `/constantinian/`). Importeres ikke av bygget |
+| `tools/gate-report.mjs` | Rapport: hvilke av dagens indekserte sider som ville strøket i porten |
+| `tools/seo-diff.mjs` | Sammenligner to bygg: title, description, canonical, robots, hreflang, h1, lang, sitemap og robots.txt. Kjør før hver push som ikke skal endre SEO |
 
 ### Regler for innhold
 - **Levende personer** tas bare med hvis de har en engelsk Wikipedia-artikkel **og** P97 (adelig tittel) eller P39 (offentlig verv), eller står i `LIVING_ALLOW` etter manuell vurdering. For dem vises bare fødselsår, ingen fulle datoer. Barn under 18 får ingen indeksert side og ikke noe portrett. `BLOCK` utelater personer helt (for eksempel private personer i saker i media).
 - **Omstridte lenker tas ikke med:** foreldre-, barne- og ekteskapsutsagn med foreldet rang eller P1480 = disputed, allegedly eller legend hoppes over i `tools/fetch.mjs` (`node tools/fetch.mjs --circ` renser hurtigbufferen uten full henting; 2026-12-01 fjernet den 18 utsagn og endret 36 personsider). Kjente feil som regelen ikke fanger, står i `data/overrides.json` (`removeSpouse`, `removeParent`) og gjelder trær, personsider, svarsetninger, JSON-LD og søkeren. Første oppføring: George III – Hannah Lightfoot. Personer som har hatt side, beholder siden (URL-ene i `data/slugs.json` forsvinner ikke).
 - **Usikre lenker:** Wikidata-utsagn med P1480 (presumably/disputed …) vises med stiplet linje og en merknad. Har en person flere fedre eller mødre (mytologi), står det en merknad med alternativene.
 - **Svar-avsnitt på personsider:** spørsmåls-H2 («Who were X’s parents?», «How many children did X have?», «Who were X’s siblings?», «Who was X married to?») med svaret i én setning først, bygget bare fra dataene. Mangler data, vises ikke avsnittet. Antall barn = flest av (barn i Wikidata-grafen, P1971); står det flere enn vi viser, skrives «including …». Ingen FAQPage-markering på personsider (Google viser den bare for myndigheter og helse).
-- **Tynne sider:** personsider blir `noindex` hvis personen ikke har en engelsk Wikipedia-artikkel eller har færre enn 4 slektninger i grafen.
+- **Tynne sider og kvalitetsport (fra 2026-12-01):** sidene i grunnlinjen (`data/index-baseline.json`, sitemap 2026-12-01) er indeksert som før. Alle andre person- og familiesider er `noindex` og utenfor sitemap til de er sluppet i en påslått bølge (`data/waves.json`) **og** består porten (`data/gate.json`). Personport: engelsk Wikipedia-artikkel, minst 3 slektninger med egen side, levetid eller tittel/verv kjent (guder: Wikidata-beskrivelse), ikke mindreårig, ikke levende privatperson. Familieport: håndskrevet intro (minst 3 avsnitt, kilder, 2 spørsmål), minst 10 personer og minst 5 som består personporten. Gamle regel (engelsk artikkel og minst 4 slektninger i grafen) gjelder ikke lenger for nye sider. Par-sider og faste sider går ikke gjennom porten, men teller med i veksttakten.
 - **Portretter** brukes bare med fri lisens, med kunstner, lisens og lenke under bildet.
 - **Introduksjonene** er håndskrevne og har kildelenker. Endres de, skal fakta sjekkes mot Wikipedia, ikke mot hukommelsen. Kongehusene endrer seg: Harald V døde 28.08.2026, og Haakon VIII er konge.
 
@@ -49,6 +60,11 @@ node tools/fetch-extra.mjs           # fødested/dødssted/antall barn for nye p
 node tools/images.mjs                # nye portretter (fortsetter der den slapp)
 node tools/make-og.mjs               # delingsbilder
 BASE_PATH= node tools/build.mjs && node tools/serve.mjs   # lokal visning på http://localhost:4330/
+node tools/families.mjs              # kandidatfamilier fra Wikidata (2 spørringer, månedlig)
+node tools/pageviews.mjs             # etterspørsel fra Wikipedia (bare nye titler; --refresh månedlig)
+node tools/queue.mjs [--write-wave]  # kø + dynastiliste; --write-wave skriver neste avslåtte bølge
+node tools/gate-report.mjs           # hvilke indekserte sider som ville strøket i porten
+node tools/seo-diff.mjs <kopi-av-dist> dist   # før push: 0 endringer i SEO-felt/sitemap, eller bare de tilsiktede
 git add -A && git commit -m "…" && git push               # publiserer
 ```
 **Nytt tre:** finn QID-er med `node tools/search.mjs "navn"`, legg treet inn i `content/trees.mjs`, skriv intro i `content/intros.mjs` (fakta sjekket, kilder), og kjør så fetch → images → make-og → build. Kontroller treet i nettleseren på mobil og desktop før push.
@@ -67,6 +83,40 @@ git add -A && git commit -m "…" && git push               # publiserer
 3. Finn siden som rangerer (klikk på søket → fanen «Sider»), og forbedre den: svaret i én setning først, data fra Wikidata, internlenker. Foretrekk forbedring i malen (gjelder alle personsider) framfor enkeltsider. Aldri endre URL, slug, canonical, title, noindex/index, robots eller sitemap-struktur.
 4. Bygg, test (stikkprøver + gyldig JSON-LD), push **én gang**, og la IndexNow-jobben i Actions melde sidene.
 5. Noter i `rapporter/ÅÅÅÅ-MM-DD.md`: søkene, plassering før, hva som ble endret. Sammenlign med forrige mandag.
+6. Lagre søkene i `data/sc-queries.tsv` (alle med minst 5 visninger + familiesøk) og fortsett med indekseringsmålingen under.
+
+### Vekst i bølger: ukentlig indekseringsmåling (hver mandag)
+Mål: flere sider i Google uten å bli sett på som masseprodusert innhold («scaled content abuse»). Vi slipper nye sider i små bølger og bare så fort Google faktisk indekserer dem. Nye sider er `noindex` og utenfor sitemap til de er sluppet (se «Regler for innhold»).
+
+**Klar nå (2026-12-01):** bølge 1 står **avslått** i `data/waves.json`: 166 personsider som finnes i dag (noindex) og består porten, sortert etter etterspørsel (Diana, Meghan, Sarah Ferguson, prinsesse Eugenie, dronningmoren …). Det er 4 % av sitemap. COO kan slå den på etter målingen 2026-12-08 hvis tabellen under sier Hold eller Øk. Køen (`data/queue.json`) planlegger deretter nye familier i bølge 2–10 (maks 10 % av sitemap per bølge), men de må bygges og få intro først. Familier der over 40 % av medlemmene kan være i live (Jackson, Wayans, Coppola, Biden-familien …) planlegges ikke. Listen over familier som skal få egen tekst og tidslinje: `data/dynasty-list.json` (75, mal i `content/dynasty-template.mjs`).
+
+**1. Les Search Console → Indeksering → Sider** (domeneegenskapen `familytreeof.com`, bare lesing). Noter i rapporten, med datoen for «Siste oppdatering»:
+- **Indeksert** (grønn boks).
+- **Ikke indeksert**, og under «Hvorfor sider ikke indekseres» antall for: «Ekskludert av noindex-tagg» (forventet: våre noindex-sider), **«Gjennomsøkt – ikke indeksert»** (Google har lest siden og valgt den bort = kvalitetssignal), **«Oppdaget – ikke indeksert»** (Google kjenner URL-en, men har ikke hentet den = kapasitets-/tillitssignal) og «Alternativ side med riktig kanonisk tagg».
+- Indeksering → **Områdekart**: «Oppdagede sider» for sitemap.xml (skal være lik antallet i vår sitemap).
+
+**2. Regn ut tre tall** (S = URL-er i sitemap, fra build-loggen):
+- **Indekseringsandel** = Indeksert / S.
+- **Avvisningsandel** = Gjennomsøkt – ikke indeksert / (Indeksert + Gjennomsøkt – ikke indeksert).
+- **Ventekø** = Oppdaget – ikke indeksert / S.
+
+**3. Bestem takten** (en bølge = maks 10 % av S i starten; `startPct` i `data/waves.json`):
+| Situasjon | Handling |
+|---|---|
+| Avvisningsandel ≤ 15 %, indekseringsandelen har økt siden forrige uke, ventekø ≤ 10 % | **Øk:** neste bølge kan være 15 %, og etter to slike uker på rad 20 % (`maxPct`). Aldri mer enn 20 % per uke |
+| Avvisningsandel 15–25 %, eller indekseringsandelen står stille | **Hold:** neste bølge 10 % av S |
+| Avvisningsandel > 25 %, «Gjennomsøkt – ikke indeksert» vokser raskere enn «Indeksert» to uker på rad, Indeksert faller, eller ventekø > 25 % | **Brems:** ingen ny bølge. Les et utvalg av sidene under «Gjennomsøkt – ikke indeksert» (klikk på raden), finn hva som er tynt, forbedre malen eller stram inn `data/gate.json`. Slipp neste bølge først når tallene er bedre |
+| Manuell handling eller sikkerhetsproblem i Search Console | **Stopp** alt og rapporter til COO |
+Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi Google fortsatt gjennomsøker grunnlinjen. Da gjelder «Hold» som høyest, og bare hvis avvisningsandelen ikke er over 25 %.
+
+**4. Slipp en bølge** (når tabellen sier Øk eller Hold):
+1. `node tools/build.mjs` → `node tools/pageviews.mjs` (henter bare det som mangler) → `node tools/queue.mjs --write-wave`. Det skriver neste **avslåtte** bølge i `data/waves.json` etter etterspørsel. Juster størrelsen med `startPct` om takten tilsier det.
+2. Se over listen (stikkprøver av 5–10 sider lokalt), sett `"enabled": true` for bølgen.
+3. Kopier `dist` før endringen, bygg på nytt og kjør `node tools/seo-diff.mjs <kopi> dist`. Forventet: bare de nye URL-ene lagt til i sitemap og robots endret fra noindex til index på akkurat de sidene. Ingen andre endringer.
+4. Commit med melding «Bølge N: X sider» og push **én gang**. IndexNow-jobben melder sitemap.
+5. Noter bølgen, størrelsen og S i rapporten. Neste bølge tidligst 7 dager etter.
+
+**5. Familier** slippes ved at treet først bygges (content/trees.mjs + intro), består familieporten (se `data/gate-status.json`) og så settes i en bølge med tre-slug under `families`. Familien slipper da også personene i treet som består porten, så regn med ca. 60 % av medlemmene som nye sider.
 
 ### Måling: utgangstall før svar-avsnittene (Search Console 26.–29.11.2026, målt av COO)
 Endring publisert 2026-12-01 (svar-avsnitt på personsider, fødested/dødssted, søsken i minitreet, utvidet Person-markering, ny Constantinian-side). Sjekk effekten rundt **2026-12-08 og 2026-12-15** mot disse tallene:
@@ -78,7 +128,13 @@ Endring publisert 2026-12-01 (svar-avsnitt på personsider, fødested/dødssted,
 - Typisk personside før endringen: ca. 285 ord (COO); median for alle 7 613 personsider 165 ord i `<main>`.
 - Venter til tallene er sjekket (tidligst 2026-12-08): nye «how are they related»-par og løft av gudetrærne (Ennead, norrøn, Ptolemaios).
 
+### Måling: utgangstall for indeksering (Search Console «Sider», siste oppdatering 27.11.2026, lest 2026-12-01 av vekstteamet)
+- **Indeksert 1 020.** Ikke indeksert 618: «Ekskludert av noindex-tagg» 413, **«Gjennomsøkt – ikke indeksert» 202**, «Alternativ side med riktig kanonisk tagg» 3. «Oppdaget – ikke indeksert» står ikke på listen (0).
+- Områdekart: sitemap.xml sendt 27.11, lest 29.11, 4 193 oppdagede sider (= vår sitemap). Rapporten har bare «Alle kjente sider», ikke «Alle innsendte sider» ennå.
+- Utgangspunkt: indekseringsandel 1 020 / 4 193 = **24 %** (Google er fortsatt i gang med grunnlinjen), avvisningsandel 202 / 1 222 = **16,5 %**, ventekø 0 %.
+
 ## Status
+- 2026-12-01 (vekstteamet, runde 2): **Maskineriet for vekst i bølger er bygget, ingen nye sider indeksert.** Kvalitetsport (`tools/gate.mjs`, `data/gate.json`), grunnlinje (`data/index-baseline.json` = de 4 193 URL-ene i sitemap), bølger (`data/waves.json`, bølge 1 med 166 personsider står avslått), etterspørsel fra Wikipedia (`tools/pageviews.mjs`, 1 971 artikler), kandidatfamilier fra Wikidata (`tools/families.mjs`, 1 040), prioritert kø (`data/queue.json`), dynastiliste (`data/dynasty-list.json`) og sammenligning før publisering (`tools/seo-diff.mjs`). 217 av dagens 4 054 indekserte personsider ville strøket i porten (mest ektefeller med færre enn 3 slektninger med egen side); de beholder indekseringen. Kontroll: alle 7 753 sider har samme title, description, canonical, robots, hreflang, h1 og lang som før, og også identisk HTML (bortsett fra ?v= og dato); sitemap (4 193) og robots.txt er identiske. Indekseringstall fra Search Console står under «Måling». Rapport: `rapporter/2026-12-01-kvalitetsport.md`.
 - 2026-12-01 (vekstteamet): **Personsider og Constantinian-side forbedret, ingen URL-/title-/indekseringsendringer.** Personmalen har nå spørsmåls-H2 med svar i én setning («Who were X’s parents?», «Who was X married to?», «How many children did X have?», «Who were X’s siblings?»), fødested/dødssted og ektefelle i faktaboksen, søsken i minitreet og utvidet Person-markering (birthPlace/deathPlace, gender, datoer med år-/månedspresisjon). Nye data: `data/extra.json` fra `tools/fetch-extra.mjs` (59 spørringer). `/constantinian/` har fått fakta-boks, tidslinje over keiserne, «Who succeeded Constantine the Great?», rekkefølgen og tre egne avsnitt (`content/dynasties.mjs`), og alle 35 personsider i treet lenker dit. Kontroll: alle 7 753 sider har samme title, canonical, robots, description og h1 som før; sitemap og robots er identiske; all JSON-LD er gyldig. Median ordtall på personsider 165 → 241. Utgangstall for måling står under «Måling» over. Rapport: `rapporter/2026-12-01.md`.
 - 2026-11-27 (kveld, daglig økt): Helse grønn. GoatCounter 13 besøk (nesten bare egen testing), Search Console «processing». **Tre-maker v1 publisert:** `/make-your-own-family-tree/` (ane-tavle 3/4/5 generasjoner, localStorage, utskrift/PDF, hendelse `event-maker-print`) og utskriftbare maler `/family-tree-template/` + `3-generations/`, `4-generations/`, `5-generations/`. Lenket fra meny, bunntekst og forside. Rapport: `rapporter/2026-11-27.md`.
 - 2026-11-27 (ettermiddag): **LANSERT på https://familytreeof.com.** Domenet er kjøpt, og COO har lagt inn DNS hos Domeneshop (4× A + www CNAME). Pages custom domain er satt, `SITE_DOMAIN=familytreeof.com` og `GOATCOUNTER=familytreeof` er satt, og `NOINDEX` er slettet. HTTPS-sertifikatet er godkjent og HTTPS er tvunget. www og http sender videre til https://familytreeof.com/, canonical er riktig og det er ingen noindex. IndexNow svarte 200 for 4 188 adresser. Første forsøk ga 403 fordi sertifikatet ikke var klart; ved 403 er løsningen å kjøre indexnow-jobben på nytt. Faktasjekken av introene er fullført (danske konger, Kennedy-barna, Louis XV/Philip V, Harrison 1841 og Barbara Bush er bekreftet; «Frederick IX» er endret til «Frederik IX»). Search Console håndteres av COO.
