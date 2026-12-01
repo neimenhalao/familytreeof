@@ -24,6 +24,10 @@ const L = await json('data/labels.json', {});
 const IMG = await json('data/images.json', {});
 const SLUGS = await json('data/slugs.json', {});
 const XT = await json('data/extra.json', { e: {}, l: {} }); // fødested/dødssted/antall barn (tools/fetch-extra.mjs)
+// manuelle rettelser av kjente feil i Wikidata (gjelder alt som bygges fra E)
+const OV = await json('data/overrides.json', {});
+for (const [a, b] of OV.removeSpouse || []) for (const [x, y] of [[a, b], [b, a]]) if (E[x]) E[x].P26 = E[x].P26.filter(([q]) => q !== y);
+for (const [c, p] of OV.removeParent || []) { if (E[c]) { E[c].P22 = E[c].P22.filter(([q]) => q !== p); E[c].P25 = E[c].P25.filter(([q]) => q !== p); } if (E[p]) E[p].P40 = E[p].P40.filter(([q]) => q !== c); }
 
 // «A, B and C»; har et navn komma («Diana, Princess of Wales»), brukes «A, B, and C» så listen ikke blir tvetydig
 const andList = (a) => (a.length <= 1 ? a[0] || '' : `${a.slice(0, -1).join(', ')}${a.some((x) => x.includes(',')) ? ',' : ''} and ${a[a.length - 1]}`);
@@ -70,7 +74,9 @@ for (let round = 0; round < 6; round++) {
     const cands = [];
     for (const p of get(parentsOf, e.id)) if (est.has(p)) cands.push(est.get(p) + 28);
     for (const c of get(childrenOf, e.id)) if (est.has(c)) cands.push(est.get(c) - 28);
-    for (const s of get(spousesOf, e.id)) if (est.has(s)) cands.push(est.get(s));
+    // rettede ektefeller (overrides) brukes fortsatt til å anslå alder, så historiske personer ikke regnes som levende
+    const ovSp = (OV.removeSpouse || []).flatMap(([a, b]) => (a === e.id ? [b] : b === e.id ? [a] : []));
+    for (const s of [...get(spousesOf, e.id), ...ovSp]) if (est.has(s)) cands.push(est.get(s));
     if (cands.length) est.set(e.id, Math.round(cands.reduce((a, b) => a + b) / cands.length));
   }
 }
@@ -189,6 +195,8 @@ for (const t of TREES) {
   const gens = Math.max(0, ...nodes.map((id) => dep[id])) + 1;
   trees.push({ t, intro: INTROS[t.slug], nodes, nodeSet, partners, all, k, h, cp, pa, dep, un, gens, span: years.length ? [Math.min(...years), Math.max(...years)] : null });
 }
+// personer som har hatt side før (data/slugs.json), beholder den selv om en lenke er rettet bort – ingen URL forsvinner
+for (const id of Object.keys(SLUGS)) if (P.has(id) && !pageIds.has(id)) { pageIds.add(id); if (!treesOf.has(id)) treesOf.set(id, []); }
 // personer i partnere-listen som ikke er noder får likevel side; ring-personer får ikke egen side
 const pageSlug = (id) => (pageIds.has(id) ? slugFor(P.get(id)) : null);
 for (const id of [...pageIds].sort()) slugFor(P.get(id));

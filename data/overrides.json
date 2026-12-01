@@ -1,0 +1,7 @@
+{
+  "_info": "Kjente feil i Wikidata som ikke fanges av regelen om omstridte utsagn (P1480). Brukes av tools/build.mjs i trær, personsider, svarsetninger, JSON-LD og slektskapssøkeren. removeSpouse: [person, ektefelle, grunn]. removeParent: [barn, forelder, grunn]. Fjern oppføringen når feilen er rettet i Wikidata.",
+  "removeSpouse": [
+    ["Q127318", "Q75383377", "George III og Hannah Lightfoot: ekteskapet er en ubekreftet legende (P26 importert fra The Peerage)"]
+  ],
+  "removeParent": []
+}

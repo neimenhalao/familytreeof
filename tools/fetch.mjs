@@ -51,6 +51,10 @@ PREFIX pq: <http://www.wikidata.org/prop/qualifier/> PREFIX wikibase: <http://wi
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX bd: <http://www.bigdata.com/rdf#>`;
 
 const REL = ['P22', 'P25', 'P40', 'P26', 'P3373', 'P21', 'P53', 'P97', 'P39', 'P31', 'P18', 'P1038'];
+// Foreldre-, barne- og ekteskapsutsagn med P1480 (sourcing circumstances) = omstridt, påstått eller legende tas ikke med.
+// («presumably», «possibly», «circa» o.l. tas med og vises som usikre lenker.)
+const DISPUTED = ['Q18912752', 'Q32188232', 'Q44342']; // disputed, allegedly, legend
+const KIN = ['P22', 'P25', 'P40', 'P26'];
 const SEX = { Q6581097: 'm', Q6581072: 'f', Q44148: 'm', Q43445: 'f', Q2449503: 'm', Q1052281: 'f' };
 
 async function fetchBatch(ids) {
@@ -58,7 +62,9 @@ async function fetchBatch(ids) {
   for (const id of ids) ents[id] = { id, label: null, desc: null, wiki: null, sex: null, b: null, d: null, P22: [], P25: [], P40: [], P26: [], P3373: [], P53: [], P97: [], P39: [], P31: [], P1038: [], img: null, rc: [] };
   // 1) relasjoner og enkle egenskaper (ikke foreldet rang), med P1480 (usikkerhet)
   const unions = REL.map((p) => `{ ?item p:${p} ?st . ?st ps:${p} ?val ; wikibase:rank ?rank . BIND("${p}" AS ?prop) OPTIONAL { ?st pq:P1480 ?circ } }`).join(' UNION ');
-  const rows = (await sparql(`${PREFIX} SELECT ?item ?prop ?val ?rank ?circ WHERE { VALUES ?item { ${values(ids)} } ${unions} }`)).filter((r) => !r.rank.value.endsWith('DeprecatedRank'));
+  const all = (await sparql(`${PREFIX} SELECT ?item ?st ?prop ?val ?rank ?circ WHERE { VALUES ?item { ${values(ids)} } ${unions} }`)).filter((r) => !r.rank.value.endsWith('DeprecatedRank'));
+  const bad = new Set(all.filter((r) => KIN.includes(r.prop.value) && r.circ && DISPUTED.includes(qid(r.circ.value))).map((r) => r.st.value));
+  const rows = all.filter((r) => !bad.has(r.st.value));
   for (const r of rows) {
     const e = ents[qid(r.item.value)];
     const p = r.prop.value;
@@ -115,6 +121,29 @@ const kids = (e) => [...new Set([...e.P40.map((x) => x[0]), ...e.rc])];
 const parents = (e) => [...e.P22, ...e.P25].map((x) => x[0]);
 
 if (process.argv.includes('--test')) { const t0 = Date.now(); const r = await fetchBatch(TREES.flatMap((t) => t.roots)); console.log(Date.now() - t0, 'ms', JSON.stringify(r.Q9439).slice(0, 700)); process.exit(0); }
+
+// node tools/fetch.mjs --circ : sjekker bare utsagn som allerede er merket usikre i hurtigbufferen, og fjerner
+// de omstridte/påståtte/legendariske (DISPUTED) uten å hente alt på nytt.
+if (process.argv.includes('--circ')) {
+  const items = Object.values(cache).filter((e) => KIN.some((p) => e[p].some((s) => s[1]))).map((e) => e.id);
+  let removed = 0;
+  for (let i = 0; i < items.length; i += BATCH) {
+    const batch = items.slice(i, i + BATCH);
+    const unions = KIN.map((p) => `{ ?item p:${p} ?st . ?st ps:${p} ?val ; wikibase:rank ?rank . BIND("${p}" AS ?prop) OPTIONAL { ?st pq:P1480 ?circ } }`).join(' UNION ');
+    const rows = (await sparql(`${PREFIX} SELECT ?item ?st ?prop ?val ?rank ?circ WHERE { VALUES ?item { ${values(batch)} } ${unions} }`)).filter((r) => !r.rank.value.endsWith('DeprecatedRank'));
+    const bad = new Set(rows.filter((r) => r.circ && DISPUTED.includes(qid(r.circ.value))).map((r) => r.st.value));
+    const keep = new Set(rows.filter((r) => !bad.has(r.st.value)).map((r) => `${qid(r.item.value)}|${r.prop.value}|${qid(r.val.value)}`));
+    const seen = new Set(rows.map((r) => `${qid(r.item.value)}|${r.prop.value}|${qid(r.val.value)}`));
+    for (const id of batch) for (const p of KIN) {
+      const before = cache[id][p].length;
+      cache[id][p] = cache[id][p].filter(([v]) => !seen.has(`${id}|${p}|${v}`) || keep.has(`${id}|${p}|${v}`));
+      if (cache[id][p].length < before) { removed += before - cache[id][p].length; console.log(`  fjernet ${id} ${p} (${before - cache[id][p].length})`); }
+    }
+  }
+  await writeFile(CACHE, JSON.stringify(cache));
+  console.log(`Ferdig: ${items.length} personer sjekket, ${removed} omstridte utsagn fjernet, ${queries} spørringer.`);
+  process.exit(0);
+}
 
 // --- Gjennomgang av alle trær, generasjon for generasjon ---
 const state = TREES.map((t) => ({ t, nodes: new Map(), frontier: t.roots.map((r) => r) }));
