@@ -21,6 +21,8 @@ Brukes av COO-ens daglige økt. Hold dokumentet oppdatert – det er hukommelsen
 | `content/intros.mjs` | Håndskrevne introduksjoner, FAQ og kilder per tre (engelsk, sjekket mot Wikipedia 2026-11-27) |
 | `content/pairs.mjs` | Kuraterte «How are X and Y related?»-par (egne sider) |
 | `tools/fetch.mjs` | Henter fra Wikidata SPARQL → `data/wikidata.json`, `data/membership.json`, `data/labels.json` (hurtigbuffer, skånsom, User-Agent) |
+| `tools/fetch-extra.mjs` | Fødested (P19), dødssted (P20) og antall barn (P1971) → `data/extra.json`. Kjør etter `fetch.mjs` (henter bare nye personer; `--refresh` for alt) |
+| `content/dynasties.mjs` | Ekstra innhold på dynastisider: fakta-boks, tidslinje over herskerne, «who succeeded …», egne avsnitt, og lenkeboks på alle personsider i treet. Foreløpig bare `constantinian` |
 | `tools/images.mjs` | Portretter fra Commons, kun PD/CC0/CC BY/CC BY-SA → `site/img/p/`, `data/images.json` (kreditering) |
 | `tools/make-og.mjs` | Delingsbilder `site/og.png` og `site/og/<tre>.png` |
 | `tools/build.mjs` | Bygger `dist/`: forside, trær, personsider, søker, parsider, sitemap, robots, IndexNow-liste |
@@ -34,6 +36,7 @@ Brukes av COO-ens daglige økt. Hold dokumentet oppdatert – det er hukommelsen
 ### Regler for innhold
 - **Levende personer** tas bare med hvis de har en engelsk Wikipedia-artikkel **og** P97 (adelig tittel) eller P39 (offentlig verv), eller står i `LIVING_ALLOW` etter manuell vurdering. For dem vises bare fødselsår, ingen fulle datoer. Barn under 18 får ingen indeksert side og ikke noe portrett. `BLOCK` utelater personer helt (for eksempel private personer i saker i media).
 - **Usikre lenker:** Wikidata-utsagn med P1480 (presumably/disputed …) vises med stiplet linje og en merknad. Har en person flere fedre eller mødre (mytologi), står det en merknad med alternativene.
+- **Svar-avsnitt på personsider:** spørsmåls-H2 («Who were X’s parents?», «How many children did X have?», «Who were X’s siblings?», «Who was X married to?») med svaret i én setning først, bygget bare fra dataene. Mangler data, vises ikke avsnittet. Antall barn = flest av (barn i Wikidata-grafen, P1971); står det flere enn vi viser, skrives «including …». Ingen FAQPage-markering på personsider (Google viser den bare for myndigheter og helse).
 - **Tynne sider:** personsider blir `noindex` hvis personen ikke har en engelsk Wikipedia-artikkel eller har færre enn 4 slektninger i grafen.
 - **Portretter** brukes bare med fri lisens, med kunstner, lisens og lenke under bildet.
 - **Introduksjonene** er håndskrevne og har kildelenker. Endres de, skal fakta sjekkes mot Wikipedia, ikke mot hukommelsen. Kongehusene endrer seg: Harald V døde 28.08.2026, og Haakon VIII er konge.
@@ -41,6 +44,7 @@ Brukes av COO-ens daglige økt. Hold dokumentet oppdatert – det er hukommelsen
 ### Vanlige oppgaver
 ```bash
 node tools/fetch.mjs                 # hent bare det som mangler (bruk --refresh for alt; tar ca. 1 time, skånsomt)
+node tools/fetch-extra.mjs           # fødested/dødssted/antall barn for nye personer (ca. 50 spørringer for alt)
 node tools/images.mjs                # nye portretter (fortsetter der den slapp)
 node tools/make-og.mjs               # delingsbilder
 BASE_PATH= node tools/build.mjs && node tools/serve.mjs   # lokal visning på http://localhost:4330/
@@ -56,7 +60,25 @@ git add -A && git commit -m "…" && git push               # publiserer
 5. **Logg:** skriv `rapporter/ÅÅÅÅ-MM-DD.md` (tall, hva som ble gjort, neste steg), oppdater «Status» og backloggen her, og commit + push.
 6. **Rapport til COO** (kort, norsk): tall, hva som ble gjort, neste steg, og bare om det trengs: hva eieren må gjøre.
 
+### Ukentlig (hver mandag): familiesøk på plass 5–20
+1. Hent søkene fra Search Console (Ytelse → Søkeresultater, siste 7 dager, fanen «Søk» med visninger og plassering), bare lesing. Last ned eller les av topp ~500 søk.
+2. Finn **familiesøk** med snittplassering 5–20: søk som inneholder *parents, children, kids, siblings, wife, husband, married, spouse, family tree, related, son, daughter, mother, father*. Rene navnesøk (der Wikipedia vinner) jages ikke.
+3. Finn siden som rangerer (klikk på søket → fanen «Sider»), og forbedre den: svaret i én setning først, data fra Wikidata, internlenker. Foretrekk forbedring i malen (gjelder alle personsider) framfor enkeltsider. Aldri endre URL, slug, canonical, title, noindex/index, robots eller sitemap-struktur.
+4. Bygg, test (stikkprøver + gyldig JSON-LD), push **én gang**, og la IndexNow-jobben i Actions melde sidene.
+5. Noter i `rapporter/ÅÅÅÅ-MM-DD.md`: søkene, plassering før, hva som ble endret. Sammenlign med forrige mandag.
+
+### Måling: utgangstall før svar-avsnittene (Search Console 26.–29.11.2026, målt av COO)
+Endring publisert 2026-12-01 (svar-avsnitt på personsider, fødested/dødssted, søsken i minitreet, utvidet Person-markering, ny Constantinian-side). Sjekk effekten rundt **2026-12-08 og 2026-12-15** mot disse tallene:
+- Hele nettstedet: 7 530 visninger, 6 klikk (CTR 0,1 %), snittplassering 14,2. Land: USA 1 545, Indonesia 683, India 677, Bangladesh 440, Storbritannia 413.
+- 843 personsider ≈ 77 % av visningene; rene navnesøk på plass 8–14 (jages ikke).
+- Familiesøk på plass 7–9 (til sammen ca. 1 600 visninger): «ted kennedy siblings», «james vi and i children», «peter the great children», «charlotte of mecklenburg-strelitz children», «prince philip parents», «princess charlotte parents», «george iii siblings», «how was franz ferdinand related to franz joseph», «how was lady jane grey related to henry viii», «ennead family tree», «ptolemy family tree», «tutankhamun family tree», «norse mythology family tree» (plass 30), «how many kids does odin have».
+- `/constantinian/`: 1 099 visninger, plass 10,1 for «constantinian dynasty».
+- `/how-are-they-related/` (49 sider): 313 visninger; Franz Joseph–Franz Ferdinand alene 115 (plass 8,8).
+- Typisk personside før endringen: ca. 285 ord (COO); median for alle 7 613 personsider 165 ord i `<main>`.
+- Venter til tallene er sjekket (tidligst 2026-12-08): nye «how are they related»-par og løft av gudetrærne (Ennead, norrøn, Ptolemaios).
+
 ## Status
+- 2026-12-01 (vekstteamet): **Personsider og Constantinian-side forbedret, ingen URL-/title-/indekseringsendringer.** Personmalen har nå spørsmåls-H2 med svar i én setning («Who were X’s parents?», «Who was X married to?», «How many children did X have?», «Who were X’s siblings?»), fødested/dødssted og ektefelle i faktaboksen, søsken i minitreet og utvidet Person-markering (birthPlace/deathPlace, gender, datoer med år-/månedspresisjon). Nye data: `data/extra.json` fra `tools/fetch-extra.mjs` (59 spørringer). `/constantinian/` har fått fakta-boks, tidslinje over keiserne, «Who succeeded Constantine the Great?», rekkefølgen og tre egne avsnitt (`content/dynasties.mjs`), og alle 35 personsider i treet lenker dit. Kontroll: alle 7 753 sider har samme title, canonical, robots, description og h1 som før; sitemap og robots er identiske; all JSON-LD er gyldig. Median ordtall på personsider 165 → 241. Utgangstall for måling står under «Måling» over. Rapport: `rapporter/2026-12-01.md`.
 - 2026-11-27 (kveld, daglig økt): Helse grønn. GoatCounter 13 besøk (nesten bare egen testing), Search Console «processing». **Tre-maker v1 publisert:** `/make-your-own-family-tree/` (ane-tavle 3/4/5 generasjoner, localStorage, utskrift/PDF, hendelse `event-maker-print`) og utskriftbare maler `/family-tree-template/` + `3-generations/`, `4-generations/`, `5-generations/`. Lenket fra meny, bunntekst og forside. Rapport: `rapporter/2026-11-27.md`.
 - 2026-11-27 (ettermiddag): **LANSERT på https://familytreeof.com.** Domenet er kjøpt, og COO har lagt inn DNS hos Domeneshop (4× A + www CNAME). Pages custom domain er satt, `SITE_DOMAIN=familytreeof.com` og `GOATCOUNTER=familytreeof` er satt, og `NOINDEX` er slettet. HTTPS-sertifikatet er godkjent og HTTPS er tvunget. www og http sender videre til https://familytreeof.com/, canonical er riktig og det er ingen noindex. IndexNow svarte 200 for 4 188 adresser. Første forsøk ga 403 fordi sertifikatet ikke var klart; ved 403 er løsningen å kjøre indexnow-jobben på nytt. Faktasjekken av introene er fullført (danske konger, Kennedy-barna, Louis XV/Philip V, Harrison 1841 og Barbara Bush er bekreftet; «Frederick IX» er endret til «Frederik IX»). Search Console håndteres av COO.
 - 2026-11-27: **MVP live på github.io med NOINDEX.** 26 trær (kongehus i dag, dynastier, antikken, mytologi, amerikanske familier), 7 613 personsider (4 054 indekserbare, resten `noindex`), 103 «How are X and Y related?»-sider, søkergraf med 11 613 personer, 3 875 portretter med fri lisens og 124 levende personer utelatt etter regelen. Data hentet 2026-11-27 (14 235 Wikidata-entiteter, ca. 470 SPARQL-spørringer totalt). Bygget tar ca. 4 min lokalt (OneDrive-I/O), under 1 min i Actions. Testet i nettleser på mobil (375 px) og desktop. Venter på at eieren kjøper familytreeof.com og lager GoatCounter-kontoen.

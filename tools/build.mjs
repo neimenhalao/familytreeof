@@ -6,6 +6,7 @@ import { dirname } from 'node:path';
 import { TREES, LIVING_ALLOW, BLOCK } from '../content/trees.mjs';
 import { INTROS } from '../content/intros.mjs';
 import { PAIRS } from '../content/pairs.mjs';
+import { DYNASTIES } from '../content/dynasties.mjs';
 import { prepare, explain, blood } from '../site/js/kin.js';
 
 const DOMAIN = process.env.SITE_DOMAIN || 'neimenhalao.github.io';
@@ -22,8 +23,14 @@ const M = await json('data/membership.json', {});
 const L = await json('data/labels.json', {});
 const IMG = await json('data/images.json', {});
 const SLUGS = await json('data/slugs.json', {});
+const XT = await json('data/extra.json', { e: {}, l: {} }); // fødested/dødssted/antall barn (tools/fetch-extra.mjs)
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// «A, B and C»; har et navn komma («Diana, Princess of Wales»), brukes «A, B, and C» så listen ikke blir tvetydig
+const andList = (a) => (a.length <= 1 ? a[0] || '' : `${a.slice(0, -1).join(', ')}${a.some((x) => x.includes(',')) ? ',' : ''} and ${a[a.length - 1]}`);
+const poss = (n) => `${n}’s`;
+const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const numW = (n) => NUMW[n] || String(n);
+const esc =(s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const u = (p) => BP + p;
 
 // ---------- Personer ----------
@@ -326,18 +333,26 @@ for (const T of trees) {
   const cr = [['Home', '/'], ['Family trees', '/trees/'], [I.h1, path]];
   const related = trees.filter((o) => o !== T && (o.t.cat === T.t.cat || [...T.nodeSet].some((id) => o.nodeSet.has(id)))).slice(0, 8);
   const pp = pairsFor(T.nodeSet).slice(0, 8);
+  const D = DYNASTIES[T.t.slug];
+  const plink = (x) => (P.has(x) ? (purl(x) ? `<a href="${u(purl(x))}">${esc(P.get(x).name)}</a>` : esc(P.get(x).name)) : '');
+  const dynTop = D ? `<h2 id="facts">${esc(D.name[0].toUpperCase() + D.name.slice(1))} at a glance</h2><dl class="facts glance">${D.glance.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : '';
+  const dynBody = D ? `<h2 id="timeline">${esc(D.rulersTitle)}</h2>
+<ol class="timeline">${D.rulers.filter((r) => P.has(r.id)).map((r) => `<li><span class="tl-years">${esc(r.years)}</span><b>${plink(r.id)}</b> <span class="tl-rank">${esc(r.rank)}</span><p>${esc(r.text)}</p></li>`).join('')}</ol>
+<h2 id="succession">${esc(D.succession.q)}</h2><p class="qa-a">${esc(D.succession.a)}</p>${D.succession.more}
+<h3>${esc(D.succession.orderTitle)}</h3><ol class="succession">${D.succession.order.map(([ids, y]) => `<li>${andList(ids.map(plink))} <span class="muted">(${esc(y)})</span></li>`).join('')}</ol><p>${esc(D.succession.after)}</p>
+${D.sections.map(([h, html]) => `<h2>${esc(h)}</h2>${html}`).join('\n')}` : '';
   const body = `<div class="wrap">${crumbs(cr)}
 <div class="tree-head"><div><h1>${esc(I.h1)}</h1><p class="lede">${esc(I.lede)}</p></div>
 <div class="no-print"><a class="btn" href="#text-version" onclick="document.getElementById('text-version').open=true">Text version</a> <button class="btn" type="button" onclick="document.getElementById('text-version').open=true;print()">Print</button></div></div>
 <div class="legend no-print"><span><i style="background:var(--male)"></i>Male</span><span><i style="background:var(--female)"></i>Female</span><span><i class="dash"></i>Uncertain link</span><span>${T.nodes.length} people · ${T.gens} generations</span></div>
 <div class="chart" data-src="${u(`/data/tree/${T.t.slug}.json`)}?v=${VERSION}" role="application" aria-label="Interactive family tree"><noscript><p class="noscript-msg">The interactive tree needs JavaScript. The full tree is in the text version below.</p></noscript></div>
-<div class="intro">${(I.intro || []).join('\n')}</div>
+<div class="intro">${(I.intro || []).join('\n')}${D ? `\n${dynTop}\n${dynBody}` : ''}</div>
 ${T.t.cat === 'myth' ? '<p class="note">Myths exist in many versions. Where ancient sources disagree about parents, the tree shows the version recorded first in Wikidata; the person pages list the alternatives.</p>' : ''}
 <details class="textv" id="text-version"><summary>Full family tree – text version (printable)</summary>${outline(T)}</details>
 ${(I.faq || []).length ? `<h2>Questions</h2>${I.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` : ''}
 ${pp.length ? `<h2>How are they related?</h2><ul>${pp.map(pairLink).join('')}</ul><p><a href="${u('/how-are-they-related/')}">Find how any two people are related →</a></p>` : ''}
 ${related.length ? `<h2>Related family trees</h2><div class="grid">${related.map(treeCard).join('')}</div>` : ''}
-<h2>Sources</h2><ul class="sources">${(I.sources || []).map(([n, l]) => `<li><a href="${esc(l)}" rel="noopener">${esc(n)}</a></li>`).join('')}<li>Family links: <a href="https://www.wikidata.org/">Wikidata</a> (CC0), fetched ${new Date().toISOString().slice(0, 10)}. Portraits: Wikimedia Commons (credited on each person’s page).</li></ul>
+<h2>Sources</h2><ul class="sources">${[...(I.sources || []), ...(D?.sources || [])].map(([n, l]) => `<li><a href="${esc(l)}" rel="noopener">${esc(n)}</a></li>`).join('')}<li>Family links: <a href="https://www.wikidata.org/">Wikidata</a> (CC0), fetched ${new Date().toISOString().slice(0, 10)}. Portraits: Wikimedia Commons (credited on each person’s page).</li></ul>
 </div>`;
   const ld = [crumbLd(cr), { '@context': 'https://schema.org', '@type': 'WebPage', name: I.title, description: I.desc, url: BASE + path, about: T.t.roots.filter((r) => P.has(r)).map((r) => ({ '@type': 'Thing', name: P.get(r).name, sameAs: `https://www.wikidata.org/wiki/${r}` })) }];
   if ((I.faq || []).length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: I.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
@@ -369,21 +384,98 @@ for (const id of pageIds) {
   const houses = e.P53.map((x) => L[x]).filter(Boolean).slice(0, 3);
   const positions = [...new Set(e.P39.map((x) => L[x]).filter(Boolean))].filter((x) => !titles.includes(x)).slice(0, 5);
   const im = imgMed(id);
+  const xt = XT.e[id] || {};
+  const bPlace = !p.living && xt.bp && XT.l[xt.bp] ? XT.l[xt.bp] : null;
+  const dPlace = !p.living && xt.dp && XT.l[xt.dp] ? XT.l[xt.dp] : null;
+  const dyn = hostTrees.map((s) => (DYNASTIES[s] ? { slug: s, ...DYNASTIES[s] } : null)).find(Boolean);
+  const reign = dyn?.rulers.find((r) => r.id === id);
+  // «Sikre» lenker for svar-setningene: en forelder–barn-lenke som motsies av barnets egne far/mor-utsagn,
+  // eller en ekteskapslenke som bare står hos den andre (eller er merket usikker), brukes ikke i setningene.
+  const firm = (par, ch) => { const ce = E[ch]; if (!ce) return true; const s = P.get(par)?.sex || E[par]?.sex; const st = s === 'm' ? ce.P22 : s === 'f' ? ce.P25 : [...ce.P22, ...ce.P25]; return !st.length || st.some(([q]) => q === par); };
+  const ownSp = e.P26.map(([q]) => q);
+  const spFirm = (s) => (!ownSp.length || ownSp.includes(s)) && !e.P26.find(([q]) => q === s)?.[1] && !E[s]?.P26.find(([q]) => q === id)?.[1];
+  const fSpouses = spouses.filter(spFirm);
+  const datesOk = !(e.b && e.d && yearOf(e.b) > yearOf(e.d)); // motstridende datoer vises ikke
   const facts = [];
   if (p.living) { if (p.by !== null) facts.push(['Born', yStr(p.by)]); }
-  else { if (e.b) facts.push(['Born', dateStr(e.b)]); if (e.d) facts.push(['Died', dateStr(e.d)]); }
+  else {
+    const bD = datesOk && e.b ? dateStr(e.b) : null, dD = datesOk && e.d ? dateStr(e.d) : null;
+    if (bD || bPlace) facts.push(['Born', [bD, bPlace].filter(Boolean).join(', ')]);
+    if (dD || dPlace) facts.push(['Died', [dD, dPlace].filter(Boolean).join(', ')]);
+  }
+  if (reign) facts.push(['Reign', reign.years]);
+  if (fSpouses.length) facts.push([fSpouses.length === 1 ? 'Spouse' : 'Spouses', fSpouses.slice(0, 4).map((x) => P.get(x).name).join('; ') + (fSpouses.length > 4 ? ` and ${fSpouses.length - 4} more` : '')]);
   if (titles.length) facts.push(['Titles', titles.join('; ')]);
   if (positions.length) facts.push(['Positions', positions.join('; ')]);
   if (houses.length) facts.push(['House', houses.join(', ')]);
   const kidsByOther = new Map();
   for (const c of children) { const o = otherParent(c, id) || ''; if (!kidsByOther.has(o)) kidsByOther.set(o, []); kidsByOther.get(o).push(c); }
   const sibLabel = (s) => { const a = R.parents(id), b = R.parents(s); return a.length >= 2 && b.length >= 2 && a.every((x) => b.includes(x)) ? '' : (a.some((x) => b.includes(x)) && a.length >= 2 && b.length >= 2 ? 'half-sibling' : ''); };
+  // korte svar (én setning først) – bare der dataene finnes
+  const n = p.name, past = p.human && !p.living, nmOf = (x) => P.get(x).name;
+  // like navn (f.eks. to «stillborn twin») slås sammen: «stillborn twin Hepburn (2)»
+  const names = (ids, max = 15) => { const c = new Map(); for (const x of ids) c.set(nmOf(x), (c.get(nmOf(x)) || 0) + 1); const l = [...c].map(([k, v]) => (v > 1 ? `${k} (${v})` : k)); return l.length <= max ? andList(l) : `${l.slice(0, 12).join(', ')} and ${l.length - 12} more`; };
+  const ans = {};
+  const pres = !past; // levende personer og mytologi i presens
+  if (parents.length) {
+    // hovedforeldrene, men bare lenker barnets egne utsagn ikke motsier; varianter bare fra personens egne P22/P25
+    const mp = mainParents(id).filter((x) => parents.includes(x) && firm(x, id));
+    const own = [...e.P22, ...e.P25].map(([q]) => q);
+    const pn = (x) => nmOf(x) + (unc.has(x + '>' + id) ? ' (uncertain)' : '');
+    let s;
+    if (mp.length >= 2) s = `${poss(n)} parents ${pres ? 'are' : 'were'} ${andList(mp.map(pn))}.`;
+    else if (mp.length === 1) s = `${poss(n)} ${{ m: 'father', f: 'mother' }[P.get(mp[0]).sex] || 'parent'} ${pres ? 'is' : 'was'} ${pn(mp[0])}.`;
+    const others = parents.filter((x) => !mp.includes(x) && own.includes(x));
+    if (s && others.length) s += ` Some sources name ${andList(others.map(pn))} instead.`;
+    if (s) ans.parents = [pres ? `Who are ${poss(n)} parents?` : `Who were ${poss(n)} parents?`, s];
+  }
+  if (fSpouses.length) {
+    let q, s;
+    if (!p.human) { q = `Who is ${n} married to?`; s = fSpouses.length === 1 ? `${n} is married to ${nmOf(fSpouses[0])}.` : `${poss(n)} spouses are ${names(fSpouses)}.`; }
+    else if (past) { q = `Who was ${n} married to?`; s = `${n} was married to ${names(fSpouses)}.`; }
+    else { q = `Who did ${n} marry?`; s = fSpouses.length === 1 ? `${n} married ${nmOf(fSpouses[0])}.` : `${n} has been married to ${names(fSpouses)}.`; }
+    ans.spouses = [q, s];
+  }
+  {
+    // antall barn: sikre lenker i grafen; P1971 (antall barn) i Wikidata bekrefter eller overstyrer
+    const allK = get(childrenOf, id).filter((c) => firm(id, c));
+    const shown = children.filter((c) => firm(id, c));
+    const nc = xt.nc || 0, total = Math.max(allK.length, nc);
+    if (total > 0) {
+      const word = (k) => `${numW(k)} ${k === 1 ? 'child' : 'children'}`;
+      const list = shown.length === total ? `: ${names(shown)}.` : shown.length ? `, including ${names(shown)}.` : '.';
+      let s;
+      if (nc && nc >= allK.length) s = `${n} ${pres ? 'has' : 'had'} ${word(nc)}${list}`;
+      else s = `Wikidata records ${word(total)} of ${n}${list}`;
+      const groups = new Map();
+      for (const c of shown) { const o = otherParent(c, id) || ''; if (!groups.has(o)) groups.set(o, []); groups.get(o).push(c); }
+      const g = [...groups].filter(([o]) => o);
+      if (shown.length === total && g.length >= 2 && g.length <= 3 && g.length === groups.size) s += ` ${n} ${pres ? 'has' : 'had'} ${andList(g.map(([o, cs], i) => `${numW(cs.length)}${i === 0 ? (cs.length === 1 ? ' child' : ' children') : ''} with ${nmOf(o)}`))}.`;
+      ans.children = [pres ? `How many children does ${n} have?` : `How many children did ${n} have?`, s];
+    }
+  }
+  {
+    // søsken: barn av de sikre foreldrene (sikre lenker) + uttrykkelige søsken-utsagn (P3373)
+    const all = new Set();
+    for (const x of get(parentsOf, id)) if (firm(x, id)) for (const c of get(childrenOf, x)) if (firm(x, c)) all.add(c);
+    for (const x of get(sibExtra, id)) all.add(x);
+    all.delete(id);
+    const shown = siblings.filter((x) => all.has(x));
+    if (shown.length) {
+      const half = shown.filter((x) => sibLabel(x) === 'half-sibling').length;
+      let s = shown.length === all.size ? `${poss(n)} siblings ${pres ? 'are' : 'were'} ${names(shown)}.` : `${poss(n)} siblings ${pres ? 'include' : 'included'} ${names(shown)}.`;
+      if (shown.length === 1 && shown.length === all.size) s = `${poss(n)} only recorded sibling ${pres ? 'is' : 'was'} ${nmOf(shown[0])}.`;
+      if (half && shown.length === all.size) s += ` ${half === shown.length ? (half === 1 ? `This ${pres ? 'is' : 'was'} a half-sibling.` : `All ${pres ? 'are' : 'were'} half-siblings.`) : `${numW(half)[0].toUpperCase() + numW(half).slice(1)} of them ${pres ? (half === 1 ? 'is a half-sibling' : 'are half-siblings') : half === 1 ? 'was a half-sibling' : 'were half-siblings'}.`}`;
+      ans.siblings = [pres ? `Who are ${poss(n)} siblings?` : `Who were ${poss(n)} siblings?`, s];
+    }
+  }
+  const qa = (k) => (ans[k] ? `<h2 id="${k}">${esc(ans[k][0])}</h2><p class="qa-a">${esc(ans[k][1])}</p>` : '');
   const cr = [['Home', '/'], ...(T0 ? [[T0.intro?.h1 || T0.t.name, treeUrl(T0.t.slug)]] : [['Family trees', '/trees/']]), [p.name, path]];
   const desc = `${p.name}${yrs(p) ? ` (${yrs(p)})` : ''}${e.desc ? `, ${e.desc}` : ''}: parents, ${spouses.length ? 'spouses, ' : ''}children, siblings and family tree.`.slice(0, 158);
   const mini = `<div class="mini" aria-label="Family of ${esc(p.name)}">
 ${gp.length ? `<div class="row"><div class="lab">Grandparents</div>${gp.slice(0, 4).map((x) => pc(x)).join('')}</div>` : ''}
 ${parents.length ? `<div class="row"><div class="lab">Parents</div>${parents.slice(0, 4).map((x) => pc(x)).join('')}</div>` : ''}
-<div class="row">${pc(id, '', 'me')}${spouses.slice(0, 3).map((x) => pc(x, 'spouse')).join('')}</div>
+<div class="row">${pc(id, '', 'me')}${spouses.slice(0, 3).map((x) => pc(x, 'spouse')).join('')}${siblings.slice(0, 4).map((x) => pc(x, 'sibling')).join('')}${siblings.length > 4 ? `<a class="muted small" href="#siblings">+${siblings.length - 4} more siblings</a>` : ''}</div>
 ${children.length ? `<div class="row"><div class="lab">Children</div>${children.slice(0, 8).map((x) => pc(x)).join('')}${children.length > 8 ? `<span class="muted small">+${children.length - 8} more</span>` : ''}</div>` : ''}
 </div>`;
   const sec = (h, ids, extraFn) => (ids.length ? `<h2>${h}</h2><div class="rel-list">${ids.map((x) => pc(x, extraFn ? extraFn(x) : '')).join('')}</div>` : '');
@@ -392,13 +484,15 @@ ${children.length ? `<div class="row"><div class="lab">Children</div>${children.
 <div><h1>${esc(p.name)}</h1>${e.desc ? `<p class="lede">${esc(e.desc[0].toUpperCase() + e.desc.slice(1))}</p>` : ''}
 ${facts.length ? `<dl class="facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}</div></div>
 ${mini}
+${dyn ? `<p class="callout">${esc(n)} appears in our <a href="${u(treeUrl(dyn.slug))}">${esc(dyn.name)} family tree</a> – ${esc(dyn.callout)}. See the <a href="${u(treeUrl(dyn.slug) + '#timeline')}">${esc(dyn.rulersTitle.replace(/^Timeline/, 'timeline'))}</a>.</p>` : ''}
 ${stmts.length ? `<p>${stmts.map(esc).join(' ')}</p>` : ''}
 ${varP ? `<p class="note">Sources disagree about ${esc(p.name)}’s parentage. Wikidata lists ${[...e.P22, ...e.P25].map(([x]) => P.get(x)?.name).filter(Boolean).map(esc).join(', ')} as parents in different traditions.</p>` : ''}
 ${uncP.length ? `<p class="note">The link to ${uncP.map((x) => esc(P.get(x).name)).join(' and ')} is marked as uncertain in the sources.</p>` : ''}
-${sec('Parents', parents, (x) => (unc.has(x + '>' + id) ? 'uncertain' : ''))}
-${sec(spouses.length === 1 ? 'Spouse' : 'Spouses', spouses)}
-${children.length ? `<h2>Children</h2>${[...kidsByOther].map(([o, cs]) => `${kidsByOther.size > 1 || o ? `<h3>${o ? `With ${esc(P.get(o).name)}` : 'Other parent not recorded'}</h3>` : ''}<div class="rel-list">${cs.map((x) => pc(x, unc.has(id + '>' + x) ? 'uncertain' : '')).join('')}</div>`).join('')}` : ''}
-${sec('Siblings', siblings, sibLabel)}
+${ans.parents ? `${qa('parents')}<div class="rel-list">${parents.map((x) => pc(x, unc.has(x + '>' + id) ? 'uncertain' : '')).join('')}</div>` : sec('Parents', parents, (x) => (unc.has(x + '>' + id) ? 'uncertain' : ''))}
+${ans.spouses ? `${qa('spouses')}<div class="rel-list">${spouses.map((x) => pc(x)).join('')}</div>` : sec(spouses.length === 1 ? 'Spouse' : 'Spouses', spouses)}
+${ans.children && !children.length ? qa('children') : ''}
+${children.length ? `${ans.children ? qa('children') : '<h2>Children</h2>'}${[...kidsByOther].map(([o, cs]) => `${kidsByOther.size > 1 || o ? `<h3>${o ? `With ${esc(P.get(o).name)}` : 'Other parent not recorded'}</h3>` : ''}<div class="rel-list">${cs.map((x) => pc(x, unc.has(id + '>' + x) ? 'uncertain' : '')).join('')}</div>`).join('')}` : ''}
+${ans.siblings ? `${qa('siblings')}<div class="rel-list">${siblings.map((x) => pc(x, sibLabel(x))).join('')}</div>` : sec('Siblings', siblings, sibLabel)}
 ${hostTrees.length ? `<h2>Family trees</h2><div class="chips">${hostTrees.map((s) => `<a href="${u(treeUrl(s))}">${esc(treeBySlug[s].intro?.h1 || treeBySlug[s].t.name)}</a>`).join('')}</div>` : ''}
 <h2>How is ${esc(p.name)} related to …?</h2><p><a class="btn primary" href="${u(`/how-are-they-related/?a=${id}`)}">Find the relationship to anyone else</a></p>
 ${pairsFor(new Set([id])).length ? `<ul>${pairsFor(new Set([id])).map(pairLink).join('')}</ul>` : ''}
@@ -409,8 +503,13 @@ ${pairsFor(new Set([id])).length ? `<ul>${pairsFor(new Set([id])).map(pairLink).
     const ref = (x) => ({ '@type': 'Person', name: P.get(x).name, ...(purl(x) ? { url: BASE + purl(x) } : {}) });
     const person = { '@context': 'https://schema.org', '@type': 'Person', name: p.name, url: BASE + path, sameAs: [`https://www.wikidata.org/wiki/${id}`, ...(e.wiki ? [`https://en.wikipedia.org/wiki/${encodeURIComponent(e.wiki)}`] : [])] };
     if (e.desc) person.description = e.desc;
-    if (!p.living && e.b && e.b.p >= 11 && yearOf(e.b) > 0) person.birthDate = e.b.t.slice(0, 10);
-    if (!p.living && e.d && e.d.p >= 11 && yearOf(e.d) > 0) person.deathDate = e.d.t.slice(0, 10);
+    // ISO-dato med den presisjonen Wikidata har (dag, måned eller år), bare e.Kr.
+    const iso = (t) => (t && t.p >= 9 && yearOf(t) > 0 ? t.t.replace(/^\+/, '').slice(0, t.p >= 11 ? 10 : t.p === 10 ? 7 : 4) : null);
+    if (!p.living && iso(e.b)) person.birthDate = iso(e.b);
+    if (!p.living && iso(e.d)) person.deathDate = iso(e.d);
+    if (bPlace) person.birthPlace = { '@type': 'Place', name: bPlace, sameAs: `https://www.wikidata.org/wiki/${xt.bp}` };
+    if (dPlace) person.deathPlace = { '@type': 'Place', name: dPlace, sameAs: `https://www.wikidata.org/wiki/${xt.dp}` };
+    if (p.sex) person.gender = p.sex === 'm' ? 'Male' : 'Female';
     if (parents.length) person.parent = parents.map(ref);
     if (children.length) person.children = children.map(ref);
     if (spouses.length) person.spouse = spouses.map(ref);

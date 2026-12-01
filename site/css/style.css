@@ -160,6 +160,16 @@ a.pc:hover { border-color: var(--gold-2); color: var(--ink); }
 .rel-list .pc { max-width: none; }
 .flag { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: 6px; background: #f4e3c5; color: #7a5212; margin-left: 4px; vertical-align: 1px; }
 .note { padding: 12px 14px; background: #fbf3e2; border-left: 3px solid var(--gold-2); border-radius: 6px; font-size: .92rem; color: var(--ink-2); }
+.qa-a { font-size: 1.04rem; margin: .3em 0 .7em; }
+.callout { padding: 12px 14px; background: var(--card); border: 1px solid var(--paper-2); border-left: 3px solid var(--gold-2); border-radius: 6px; font-size: .95rem; }
+.glance { max-width: 760px; margin: 6px 0 14px; padding: 12px 14px; background: var(--card); border: 1px solid var(--paper-2); border-radius: var(--radius); font-size: .93rem; }
+.timeline { list-style: none; margin: 10px 0 18px; padding: 0 0 0 18px; border-left: 2px solid var(--gold-2); }
+.timeline li { position: relative; margin: 0 0 14px; }
+.timeline li::before { content: ""; position: absolute; left: -25px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.timeline .tl-years { display: block; font-size: .85rem; color: var(--ink-3); }
+.timeline .tl-rank { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.timeline p { margin: .15em 0 0; }
+.succession li { margin: .2em 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); background: var(--card); font-size: .9rem; }
 .chips a:hover { border-color: var(--gold); }
