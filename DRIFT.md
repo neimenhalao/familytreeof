@@ -125,7 +125,13 @@ Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi
 - Sjekk ved neste måling hva de 571 «Alternativ side med riktig kanonisk tagg» er (forventet: varianter av samme side, ikke feil).
 
 **Søk 02.–07.12** (07.12 ufullstendig): 75 klikk, 58 900 visninger, snittplass 11,8 (var 14,2 26.–29.11). Klikkraten står på 0,1 %.
-- **«constantinian dynasty» står for 21 883 visninger (37 %), plass 10,1, 0 klikk.** Største enkeltmulighet: få /constantinian/ opp på side én (tittel, beskrivelse og innhold som svarer bedre på søket). Foreslått som oppgave til neste vekstrunde (torsdag 10.12).
+- **«constantinian dynasty»: 21 883 visninger (37 %), plass 10,1, 0 klikk. Undersøkt samme dag: trolig automatiske søk, ikke mennesker. Ikke en vekstoppgave.**
+  - 28 582 visninger 28.11.–06.12., 97 % fra PC. De største landene er Indonesia, Bangladesh, Brasil, Vietnam, Sør-Korea og Colombia. Bare 28 visninger kom fra USA, og Storbritannia er ikke blant de 15 største, selv om søket er engelsk.
+  - Resten av familytreeof-søkene ser normale ut: USA og Storbritannia er størst, og det meste er fra mobil.
+  - Google Trends har for lite data for søket (90 dager) og viser ingen topp i desember. Det ekte søkevolumet er altså lite.
+  - Første visning var 28.11., med topp 3.–5.12. på ca. 5 000–6 000 om dagen. Landmønsteret og PC-andelen er de samme som for robotbesøkene i GoatCounter 03.12., men det er ikke bevist at det er de samme.
+  - Siden `/constantinian/` er god (ca. 1 350 ord, riktig tittel og beskrivelse). Over oss ligger KI-oversikten, Wikipedia, Livius, Reddit, YouTube, imperiumromanum.pl og Fandom. Plass 10 er rimelig.
+  - Konsekvens: Search Console-tallene for familytreeof er blåst opp med ca. 40 % fra 30.11. Trekk fra søk med «constantinian» når vekst måles (filter `query=-constantinian`).
 - Familiesøk (140 søk med child/parent/sibling/related/family tree): 1 537 visninger, 7 klikk, plass 8–11, omtrent som før. Svar-avsnittene fra 01.12 har ikke gitt tydelig bedre plassering ennå. Ny sjekk 2026-12-15.
 - Utsatt til 15.12: nye «how are they related»-par og løft av gudetrærne.
 
