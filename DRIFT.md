@@ -118,6 +118,17 @@ Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi
 
 **5. Familier** slippes ved at treet først bygges (content/trees.mjs + intro), består familieporten (se `data/gate-status.json`) og så settes i en bølge med tre-slug under `families`. Familien slipper da også personene i treet som består porten, så regn med ca. 60 % av medlemmene som nye sider.
 
+### Måling 2026-12-08 (COO)
+**Indeksering** (Search Console «Sider», siste oppdatering 04.12.2026): Indeksert 2 260 (var 1 020). Ikke indeksert 3 260: «Oppdaget – ikke indeksert» 1 936, «Ekskludert av noindex-tagg» 742, «Alternativ side med riktig kanonisk tagg» 571, «Gjennomsøkt – ikke indeksert» 6, «Side med viderekobling» 2.
+- Indekseringsandel 2 260 / 4 193 = **54 %** (var 24 %). Avvisningsandel 6 / 2 266 = **0,3 %** (var 16,5 %). Ventekø 1 936 / 4 193 = **46 %** (var 0 %).
+- **Beslutning: bølge 1 forblir avslått (Brems etter tabellen, ventekø over 25 %).** Google har ennå ikke hentet nesten halvparten av sidene vi allerede har i sitemap, så flere sider nå gir bare lengre kø. Kvaliteten ser god ut: nesten ingen sider er valgt bort etter gjennomsøking. Mål igjen 2026-12-15. Slipp bølge 1 når ventekøen er under 25 % og avvisningsandelen fortsatt er under 15 %.
+- Sjekk ved neste måling hva de 571 «Alternativ side med riktig kanonisk tagg» er (forventet: varianter av samme side, ikke feil).
+
+**Søk 02.–07.12** (07.12 ufullstendig): 75 klikk, 58 900 visninger, snittplass 11,8 (var 14,2 26.–29.11). Klikkraten står på 0,1 %.
+- **«constantinian dynasty» står for 21 883 visninger (37 %), plass 10,1, 0 klikk.** Største enkeltmulighet: få /constantinian/ opp på side én (tittel, beskrivelse og innhold som svarer bedre på søket). Foreslått som oppgave til neste vekstrunde (torsdag 10.12).
+- Familiesøk (140 søk med child/parent/sibling/related/family tree): 1 537 visninger, 7 klikk, plass 8–11, omtrent som før. Svar-avsnittene fra 01.12 har ikke gitt tydelig bedre plassering ennå. Ny sjekk 2026-12-15.
+- Utsatt til 15.12: nye «how are they related»-par og løft av gudetrærne.
+
 ### Måling: utgangstall før svar-avsnittene (Search Console 26.–29.11.2026, målt av COO)
 Endring publisert 2026-12-01 (svar-avsnitt på personsider, fødested/dødssted, søsken i minitreet, utvidet Person-markering, ny Constantinian-side). Sjekk effekten rundt **2026-12-08 og 2026-12-15** mot disse tallene:
 - Hele nettstedet: 7 530 visninger, 6 klikk (CTR 0,1 %), snittplassering 14,2. Land: USA 1 545, Indonesia 683, India 677, Bangladesh 440, Storbritannia 413.
