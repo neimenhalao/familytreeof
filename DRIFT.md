@@ -118,6 +118,15 @@ Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi
 
 **5. Familier** slippes ved at treet først bygges (content/trees.mjs + intro), består familieporten (se `data/gate-status.json`) og så settes i en bølge med tre-slug under `families`. Familien slipper da også personene i treet som består porten, så regn med ca. 60 % av medlemmene som nye sider.
 
+### Fall i Google fra 2026-12-06 (COO, 2026-12-11)
+Search Console, 4 dager mot 4 dager (01.–04.12 mot 06.–09.12):
+- **Fallet er ekte, ikke bare robotene som stoppet.** Uten «constantinian»: 22 700 → 7 000 visninger (−69 %). Klikkene er få i begge periodene (11 mot 5).
+- **Alle land og enheter faller:** USA 5 154 → 1 566 (snittplass 14,8 → 20,0), Storbritannia 1 660 → 572, India 3 136 → 984. Mobil 15 656 → 4 393.
+- **Sidetypene:** personsider 27 500 → 9 700, «how-are-they-related» 1 026 → 72 (−93 %). Mange personsider gikk fra flere hundre visninger til 0 (James Roosevelt I, Franz Joseph I, Philip the Handsome, John F. Kennedy, Thutmose III).
+- **Ikke vår feil teknisk:** ingen endring på nettstedet siden 01.12. Sidene svarer 200, har egen canonical og ingen noindex.
+- **Trolig forklaring:** Google ga det nye domenet en prøveperiode med høye plasseringer da 2 260 sider ble indeksert, og vurderer nå sidene som mindre nyttige enn Wikipedia og de store slektssidene. Det er vanlig for nye domener med mange genererte sider.
+- **Gjør:** bølge 1 forblir avslått (ingen nye sider). Mandagsrunden 14.12 finner søkene som falt mest, og ser om noen sider bør styrkes eller slås sammen. Mål på nytt 15.12 som planlagt. Vurder `noindex` på tynne personsider (få fakta, ingen familie) hvis fallet fortsetter til 21.12.
+
 ### Måling 2026-12-08 (COO)
 **Indeksering** (Search Console «Sider», siste oppdatering 04.12.2026): Indeksert 2 260 (var 1 020). Ikke indeksert 3 260: «Oppdaget – ikke indeksert» 1 936, «Ekskludert av noindex-tagg» 742, «Alternativ side med riktig kanonisk tagg» 571, «Gjennomsøkt – ikke indeksert» 6, «Side med viderekobling» 2.
 - Indekseringsandel 2 260 / 4 193 = **54 %** (var 24 %). Avvisningsandel 6 / 2 266 = **0,3 %** (var 16,5 %). Ventekø 1 936 / 4 193 = **46 %** (var 0 %).
