@@ -173,7 +173,7 @@ Search Console 28 dager (data til 12.12). Google søkt 14.12 med gl=us, uten per
 | elizabeth mortimer | 750 / 0 | 6,0 | ikke blant de 8 første | Wikipedia, Historia Magazine, Anne O'Brien, WikiTree, Geni |
 | carl bernadotte | 473 / 0 | 3,6 | ikke blant de 9 første | Wikipedia, kungahuset.se, Tatler, NYT |
 - **Fallet fortsetter:** 1 119 visninger 09.12, 890 (10.12), 748 (11.12) og 500 (12.12), uten «constantinian». «princess victoria of the united kingdom» gikk fra 1 338 til 91 visninger på en uke.
-- **Nytt søk som ligner roboter: «elizabeth mortimer».** 750 visninger, 0 klikk, 97 % PC, mest India, Bangladesh, Indonesia, Vietnam og Brasil. USA og Storbritannia er ikke blant de 10 største landene. Det stoppet 08.12. «carl bernadotte» har også 87 % PC og 0 klikk (land ikke sjekket). Ikke trukket fra tallene: det krever eierens ja.
+- **Nytt søk som ligner roboter: «elizabeth mortimer».** 750 visninger, 0 klikk, 97 % PC, mest India, Bangladesh, Indonesia, Vietnam og Brasil. USA og Storbritannia er ikke blant de 10 største landene. Det stoppet 08.12. «carl bernadotte» har også 87 % PC og 0 klikk (land ikke sjekket). **Eieren sa ja 2026-12-14 til å trekke «elizabeth mortimer» fra** (750 visninger, 29.11–08.12, gjort på statussiden, per dag i `googleBotsMortimer`). Hentes datoene til og med 08.12 på nytt fra Search Console, må både «constantinian» og «elizabeth mortimer» trekkes fra. «carl bernadotte» er ikke trukket fra.
 - **Indeksering (siste oppdatering 11.12):** indeksert ca. 2 260, «Oppdaget – ikke indeksert» 1 934, «Gjennomsøkt – ikke indeksert» 6, noindex 742, alternativ kanonisk 577. Nesten uendret fra 04.12, altså 46 % ventekø: **Brems**.
 
 ## Status
