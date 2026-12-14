@@ -159,6 +159,23 @@ Endring publisert 2026-12-01 (svar-avsnitt på personsider, fødested/dødssted,
 - Områdekart: sitemap.xml sendt 27.11, lest 29.11, 4 193 oppdagede sider (= vår sitemap). Rapporten har bare «Alle kjente sider», ikke «Alle innsendte sider» ennå.
 - Utgangspunkt: indekseringsandel 1 020 / 4 193 = **24 %** (Google er fortsatt i gang med grunnlinjen), avvisningsandel 202 / 1 222 = **16,5 %**, ventekø 0 %.
 
+## Kamp om synlighet
+Neste mottrekk (øverst = først). Titler, URL-er og indeksering endres ikke uten COO:
+- [ ] **Ingen nye sider.** Bølge 1 forblir avslått. Ventekøen er 46 % (grensen er 25 %).
+- [ ] **Familiesøk foran navnesøk:** gjør siblings/children/parents-avsnittene bedre på personsidene som fortsatt har visninger («brooks adams», «charles brandon», «archduchess marie valerie of austria»). Rene navnesøk vinner Wikipedia.
+- [ ] **21.12:** vurder `noindex` på tynne personsider hvis visningene fortsatt er under 1 000 om dagen.
+
+### 2026-12-14
+Search Console 28 dager (data til 12.12). Google søkt 14.12 med gl=us, uten personlig tilpasning. Snittplass siste 7 dager 15,0 (11,9 forrige mandag).
+| Søk | Visn. / klikk | Plass (SC) | Plass i Google 14.12 | Over oss |
+|---|---|---|---|---|
+| princess victoria of the united kingdom | 1 453 / 0 | 11,2 | ikke blant de 7 første | Wikipedia, Henry Poole, Royal Collection, Fandom, PBS |
+| elizabeth mortimer | 750 / 0 | 6,0 | ikke blant de 8 første | Wikipedia, Historia Magazine, Anne O'Brien, WikiTree, Geni |
+| carl bernadotte | 473 / 0 | 3,6 | ikke blant de 9 første | Wikipedia, kungahuset.se, Tatler, NYT |
+- **Fallet fortsetter:** 1 119 visninger 09.12, 890 (10.12), 748 (11.12) og 500 (12.12), uten «constantinian». «princess victoria of the united kingdom» gikk fra 1 338 til 91 visninger på en uke.
+- **Nytt søk som ligner roboter: «elizabeth mortimer».** 750 visninger, 0 klikk, 97 % PC, mest India, Bangladesh, Indonesia, Vietnam og Brasil. USA og Storbritannia er ikke blant de 10 største landene. Det stoppet 08.12. «carl bernadotte» har også 87 % PC og 0 klikk (land ikke sjekket). Ikke trukket fra tallene: det krever eierens ja.
+- **Indeksering (siste oppdatering 11.12):** indeksert ca. 2 260, «Oppdaget – ikke indeksert» 1 934, «Gjennomsøkt – ikke indeksert» 6, noindex 742, alternativ kanonisk 577. Nesten uendret fra 04.12, altså 46 % ventekø: **Brems**.
+
 ## Status
 - 2026-12-01 (vekstteamet, runde 2): **Maskineriet for vekst i bølger er bygget, ingen nye sider indeksert.** Kvalitetsport (`tools/gate.mjs`, `data/gate.json`), grunnlinje (`data/index-baseline.json` = de 4 193 URL-ene i sitemap), bølger (`data/waves.json`, bølge 1 med 166 personsider står avslått), etterspørsel fra Wikipedia (`tools/pageviews.mjs`, 1 971 artikler), kandidatfamilier fra Wikidata (`tools/families.mjs`, 1 040), prioritert kø (`data/queue.json`), dynastiliste (`data/dynasty-list.json`) og sammenligning før publisering (`tools/seo-diff.mjs`). 217 av dagens 4 054 indekserte personsider ville strøket i porten (mest ektefeller med færre enn 3 slektninger med egen side); de beholder indekseringen. Kontroll: alle 7 753 sider har samme title, description, canonical, robots, hreflang, h1 og lang som før, og også identisk HTML (bortsett fra ?v= og dato); sitemap (4 193) og robots.txt er identiske. Indekseringstall fra Search Console står under «Måling». Rapport: `rapporter/2026-12-01-kvalitetsport.md`. Merk: commit 479b88c inneholder dette maskineriet, men fikk ved en feil commit-meldingen fra 794e145 («Personsider: svar-avsnitt …»); historikken er ikke skrevet om.
 - 2026-12-01 (vekstteamet): **Personsider og Constantinian-side forbedret, ingen URL-/title-/indekseringsendringer.** Personmalen har nå spørsmåls-H2 med svar i én setning («Who were X’s parents?», «Who was X married to?», «How many children did X have?», «Who were X’s siblings?»), fødested/dødssted og ektefelle i faktaboksen, søsken i minitreet og utvidet Person-markering (birthPlace/deathPlace, gender, datoer med år-/månedspresisjon). Nye data: `data/extra.json` fra `tools/fetch-extra.mjs` (59 spørringer). `/constantinian/` har fått fakta-boks, tidslinje over keiserne, «Who succeeded Constantine the Great?», rekkefølgen og tre egne avsnitt (`content/dynasties.mjs`), og alle 35 personsider i treet lenker dit. Kontroll: alle 7 753 sider har samme title, canonical, robots, description og h1 som før; sitemap og robots er identiske; all JSON-LD er gyldig. Median ordtall på personsider 165 → 241. Utgangstall for måling står under «Måling» over. Rapport: `rapporter/2026-12-01.md`.
