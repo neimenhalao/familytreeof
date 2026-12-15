@@ -118,6 +118,11 @@ Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi
 
 **5. Familier** slippes ved at treet først bygges (content/trees.mjs + intro), består familieporten (se `data/gate-status.json`) og så settes i en bølge med tre-slug under `families`. Familien slipper da også personene i treet som består porten, så regn med ca. 60 % av medlemmene som nye sider.
 
+### Måling 2026-12-15 (COO)
+- **Indeksering (Search Console sist oppdatert 11.12):** 2 260 indeksert, 1 934 «oppdaget, ikke indeksert», 742 noindex, 577 «alternativ side med riktig kanonisk tagg», 6 «gjennomsøkt, ikke indeksert». **Ingen endring siden 08.12.** Køen er fortsatt 46 % → **bølge 1 forblir avslått.** Mål igjen 2026-12-22.
+- **De 577 kanoniske alternativene var `/how-are-they-related/?a=Q…`**, én adresse per person fra knappen «Find the relationship to anyone else» (og «How related to…?» i treet). Google brukte tid på dem i stedet for på de 1 934 sidene i køen. **Rettet 15.12 (2fe4fc9):** lenkene bruker `#a=…&b=…`, som Google ikke kryper. Gamle `?a=`-lenker virker fortsatt. Testet lokalt: begge formene gir riktig svar. Tallet 577 bør synke over noen uker.
+- **Google-visninger:** 565 (12.12) med robotsøk, mot 11 000–13 600 per dag 01.–05.12. Snittplassen ca. 16. Fallet har flatet litt ut, men ikke snudd.
+
 ### Fall i Google fra 2026-12-06 (COO, 2026-12-11)
 Search Console, 4 dager mot 4 dager (01.–04.12 mot 06.–09.12):
 - **Fallet er ekte, ikke bare robotene som stoppet.** Uten «constantinian»: 22 700 → 7 000 visninger (−69 %). Klikkene er få i begge periodene (11 mot 5).
