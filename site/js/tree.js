@@ -275,7 +275,7 @@
       ${p.d ? `<p>${esc(p.d)}</p>` : ''}
       <div class="acts">${p.u ? `<a class="btn primary" href="${BP}${p.u}">Family &amp; profile</a>` : ''}
       ${hasKids ? `<button type="button" class="btn" data-tg="${id}">${open.has(id) ? 'Hide' : 'Show'} children</button>` : ''}
-      <a class="btn" href="${BP}/how-are-they-related/?a=${id}">How related to…?</a></div>`;
+      <a class="btn" href="${BP}/how-are-they-related/#a=${id}">How related to…?</a></div>`;
     sheet.hidden = false;
     sheet.querySelector('.x').onclick = () => (sheet.hidden = true);
     const tg = sheet.querySelector('[data-tg]');

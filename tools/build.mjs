@@ -511,7 +511,7 @@ ${ans.children && !children.length ? qa('children') : ''}
 ${children.length ? `${ans.children ? qa('children') : '<h2>Children</h2>'}${[...kidsByOther].map(([o, cs]) => `${kidsByOther.size > 1 || o ? `<h3>${o ? `With ${esc(P.get(o).name)}` : 'Other parent not recorded'}</h3>` : ''}<div class="rel-list">${cs.map((x) => pc(x, unc.has(id + '>' + x) ? 'uncertain' : '')).join('')}</div>`).join('')}` : ''}
 ${ans.siblings ? `${qa('siblings')}<div class="rel-list">${siblings.map((x) => pc(x, sibLabel(x))).join('')}</div>` : sec('Siblings', siblings, sibLabel)}
 ${hostTrees.length ? `<h2>Family trees</h2><div class="chips">${hostTrees.map((s) => `<a href="${u(treeUrl(s))}">${esc(treeBySlug[s].intro?.h1 || treeBySlug[s].t.name)}</a>`).join('')}</div>` : ''}
-<h2>How is ${esc(p.name)} related to …?</h2><p><a class="btn primary" href="${u(`/how-are-they-related/?a=${id}`)}">Find the relationship to anyone else</a></p>
+<h2>How is ${esc(p.name)} related to …?</h2><p><a class="btn primary" href="${u('/how-are-they-related/')}#a=${id}">Find the relationship to anyone else</a></p>
 ${pairsFor(new Set([id])).length ? `<ul>${pairsFor(new Set([id])).map(pairLink).join('')}</ul>` : ''}
 <p class="sources">Data: <a href="https://www.wikidata.org/wiki/${id}" rel="noopener">Wikidata ${id}</a> (CC0)${e.wiki ? ` · <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.wiki)}" rel="noopener">Wikipedia article</a>` : ''}. Something wrong? <a href="${u('/about/#corrections')}">How to correct it</a>.</p>
 </div>`;

@@ -66,8 +66,8 @@ async function run(push = true) {
   const mainIdx = res.main;
   out.innerHTML = `<div class="answer"><p class="big">${esc(res.lines[mainIdx])}</p>${res.lines.filter((_, i) => i !== mainIdx).map((l) => `<p>${esc(l)}</p>`).join('')}
     <ol class="path">${res.path.map((s) => `<li>${s.rel ? `<span class="step">${esc(s.rel)}</span>` : ''}${card(K.G.n[s.i])}</li>`).join('')}</ol>
-    <p class="small muted">Share: <a href="${BP}/how-are-they-related/?a=${A.hid.value}&b=${B.hid.value}">link to this answer</a></p></div>`;
-  if (push && location.pathname.endsWith('/how-are-they-related/')) history.replaceState(null, '', `?a=${A.hid.value}&b=${B.hid.value}`);
+    <p class="small muted">Share: <a href="${BP}/how-are-they-related/#a=${A.hid.value}&b=${B.hid.value}">link to this answer</a></p></div>`;
+  if (push && location.pathname.endsWith('/how-are-they-related/')) history.replaceState(null, '', `${location.pathname}#a=${A.hid.value}&b=${B.hid.value}`);
   if (window.goatcounter?.count) window.goatcounter.count({ path: 'event-relation', title: 'relation', event: true });
 }
 
@@ -75,8 +75,9 @@ if (form) {
   const boxes = form.querySelectorAll('.ac');
   A = setupAc(boxes[0]); B = setupAc(boxes[1]);
   form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
-  const q = new URLSearchParams(location.search);
-  const qa = q.get('a'), qb = q.get('b');
+  // Lenker bruker #a=…&b=… så Google ikke kryper én adresse per person. Gamle ?a=…-lenker virker fortsatt.
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const qa = h.get('a') || q.get('a'), qb = h.get('b') || q.get('b');
   if (qa || qb) {
     load().then(() => {
       const byId = (id) => K.idx.get(id);
