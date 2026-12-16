@@ -120,7 +120,7 @@ Første uker etter lansering (fram til ca. 2026-12-15) er tallene ustabile fordi
 
 ### Fall til nesten null 13.12 (COO, 2026-12-16)
 - Visninger 565 (12.12) → 21 (13.12) → 2 (14.12). Samme dag som finnord.no falt over hele linja. Trolig Googles «December 2026 spam update» (8.–9.12) eller den varslede kjerneoppdateringen, som rammer automatisk lagde sider i stor skala. Se «Fall i Google 13.12» i `finnord/DRIFT.md` for begrunnelse.
-- **Torsdag 17.12:** bare analyse (Sider-rapporten, hvilke sider som fortsatt får visninger), og et forslag med tall om `noindex` på tynne personsider. Kvalitetsporten i `tools/build.mjs` kan brukes. **Mandag 21.12:** gjennomfør hvis ingen bedring, og meld det til eieren i rapporten først. Ingen nye sider (bølge 1 er fortsatt av).
+- **Torsdag 17.12:** bare analyse (Sider-rapporten, hvilke sider som fortsatt får visninger), og et forslag med tall om `noindex` på tynne personsider. Kvalitetsporten i `tools/build.mjs` kan brukes. **Mandag 21.12:** gjennomfør hvis ingen bedring. **Eieren sa ja 2026-12-16 til at dette gjøres uten å spørre først.** Meld i rapporten samme dag hva som ble skjult. Ingen nye sider (bølge 1 er fortsatt av).
 
 ### Måling 2026-12-15 (COO)
 - **Indeksering (Search Console sist oppdatert 11.12):** 2 260 indeksert, 1 934 «oppdaget, ikke indeksert», 742 noindex, 577 «alternativ side med riktig kanonisk tagg», 6 «gjennomsøkt, ikke indeksert». **Ingen endring siden 08.12.** Køen er fortsatt 46 % → **bølge 1 forblir avslått.** Mål igjen 2026-12-22.
