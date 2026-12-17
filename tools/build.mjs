@@ -211,6 +211,14 @@ const indexable = (id) => { const p = P.get(id); if (p.minor) return false; if (
 const treeIndexable = (T) => GF.baseline.has(`/${T.t.slug}/`) || (GF.released.families.has(T.t.slug) && gate.family(T).ok);
 // en familie i en påslått bølge slipper også personene i treet som består porten
 for (const T of trees) if (GF.released.families.has(T.t.slug)) for (const id of T.all) GF.released.persons.add(id);
+// Strengere port for tynne personsider (data/gate.json → thin). AV som standard: da regnes bare tallet ut (logg + gate-status), ingenting endres i dist.
+// Tynn = minst minSignals av: få fakta (≤ maxFacts rader i faktaboksen), liten familie (< minRelativesWithPages slektninger med egen side), kort tekst (< minWords ord i <main>).
+// Unntak: rot- og fokuspersoner i trærne og personer med dynasti-boks (content/dynasties.mjs). Forslag: DRIFT.md «Fall til nesten null 13.12».
+const TH = GF.cfg.thin || { enabled: false };
+const thinKey = new Set(trees.flatMap((T) => [...T.t.roots, ...(T.t.focus || [])]));
+const thinIds = new Set(); // tynne sider som faktisk fikk noindex (bare når flagget er på)
+let nThin = 0; // tynne indekserbare sider (regnes alltid)
+const isThin = (id, m) => { if (thinKey.has(id) || m.dyn) return false; const sig = (m.facts <= (TH.maxFacts ?? 1)) + (m.rel < (TH.minRelativesWithPages ?? 3)) + (m.words < (TH.minWords ?? 200)); return sig >= (TH.minSignals ?? 2); };
 
 // bilder
 const thumb = (id) => { const p = P.get(id); if (!p || p.minor || !IMG[id]) return null; return IMG[id].s; };
@@ -383,7 +391,7 @@ let nIndexed = 0, nPages = 0;
 for (const id of pageIds) {
   const p = P.get(id), e = p.e;
   const path = purl(id);
-  const ix = indexable(id);
+  let ix = indexable(id);
   const parents = R.parents(id), spouses = R.spouses(id), children = R.children(id), siblings = R.siblings(id);
   const gp = [...new Set(parents.flatMap((x) => R.parents(x)))].sort(byBirth);
   const inTrees = treesOf.get(id) || [];
@@ -534,6 +542,7 @@ ${pairsFor(new Set([id])).length ? `<ul>${pairsFor(new Set([id])).map(pairLink).
     if (im) person.image = BASE + im.m;
     ld.push(person);
   }
+  if (ix && isThin(id, { facts: facts.length, rel: gate.person(id).rel, words: body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').split(/\s+/).filter(Boolean).length, dyn: !!dyn })) { nThin++; if (TH.enabled) { ix = false; thinIds.add(id); } }
   await write(path, layout({ title: `${p.name} – Family Tree, Parents, Children`, desc, path, body, noindex: !ix, jsonld: ld, nav: 'trees' }));
   nPages++;
   if (ix) { sitemap.push(path); nIndexed++; }
@@ -589,7 +598,7 @@ ${others.length ? `<h2>More questions</h2><ul>${others.map(pairLink).join('')}</
 <p class="lede">${trees.length} interactive family trees of royal houses, dynasties, mythologies and famous families – ${pageIds.size.toLocaleString('en')} people in all.</p>
 ${Object.entries(CAT).map(([c, h]) => { const ts = trees.filter((T) => T.t.cat === c); return ts.length ? `<h2>${h}</h2><div class="grid">${ts.map(treeCard).join('')}</div>` : ''; }).join('')}
 <h2>People A–Z</h2><p class="muted">Everyone with their own page, by family tree.</p>
-${trees.map((T) => `<h3>${esc(treeName(T))}</h3><ul class="plist">${T.nodes.filter((id) => indexable(id)).sort(byBirth).map((id) => `<li><a href="${u(purl(id))}">${esc(P.get(id).name)}</a></li>`).join('')}</ul>`).join('')}
+${trees.map((T) => `<h3>${esc(treeName(T))}</h3><ul class="plist">${T.nodes.filter((id) => indexable(id) && !thinIds.has(id)).sort(byBirth).map((id) => `<li><a href="${u(purl(id))}">${esc(P.get(id).name)}</a></li>`).join('')}</ul>`).join('')}
 </div>`;
   await write(path, layout({ title: 'Family Trees of Royals, Dynasties and Gods', desc: `Browse ${trees.length} interactive family trees: British and European royal families, Tudors, Habsburgs, Romanovs, Roman emperors, pharaohs and Greek, Norse and Egyptian gods.`, path, body, nav: 'trees' }));
   sitemap.push(path);
@@ -767,6 +776,7 @@ await writeFile('data/excluded-living.txt', excludedLiving.sort().join('\n') + '
   const newOk = persons.filter((r) => !r[5] && r[7]).length;
   console.log(`Kvalitetsport: bølger på: [${GF.released.waves.join(', ')}]. Sitemap ${sitemap.length} = grunnlinje ${GF.baseline.size} − ${missing} manglende + ${extra.length} nye. Dagens indekserte personsider som ville strøket: ${blFail}. Nye personsider som består porten: ${newOk}.`);
   if (missing) console.warn(`ADVARSEL: ${missing} URL-er fra grunnlinjen mangler i sitemap (data/index-baseline.json).`);
+  console.log(`Tynne personsider (data/gate.json thin, flagg ${TH.enabled ? 'PÅ' : 'AV'}): ${nThin} av de indekserbare${TH.enabled ? ` fikk noindex og er tatt ut av sitemap (forventet: ${nThin} «manglende» fra grunnlinjen over)` : ' ville fått noindex'}.`);
   if (extra.length) console.log(`Nye URL-er i sitemap (ikke i grunnlinjen): ${extra.slice(0, 10).join(', ')}${extra.length > 10 ? ' …' : ''}`);
 }
 console.log(`Bygget: ${trees.length} trær, ${nPages} personsider (${nIndexed} indekserbare), ${pairPages.length} par-sider, graf ${G.n.length} personer. ${excludedLiving.length} levende personer utelatt. Base ${BASE}${NOINDEX ? ' (NOINDEX)' : ''}`);

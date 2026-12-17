@@ -19,5 +19,17 @@
     "minPeople": 10,
     "minPassingPersons": 5,
     "_info": "Tre-/familiesider: håndskrevet intro i content/intros.mjs (minst 3 avsnitt, kilder, 2 spørsmål), minst 10 personer i treet (med ektefeller) og minst 5 som består personporten"
+  },
+  "thin": {
+    "enabled": false,
+    "_enabled": "false = bare telling i build-loggen. true = tynne personsider (også i grunnlinjen) får noindex og tas ut av sitemap og People A–Z. Tidligst 21.12, se DRIFT.md",
+    "maxFacts": 1,
+    "_maxFacts": "få fakta: høyst så mange rader i faktaboksen (Born, Died, Spouse, Titles, Positions, House, Reign)",
+    "minRelativesWithPages": 3,
+    "_minRelativesWithPages": "liten familie: færre slektninger med egen side enn dette",
+    "minWords": 200,
+    "_minWords": "kort tekst: færre ord i <main> enn dette",
+    "minSignals": 2,
+    "_minSignals": "hvor mange av de tre signalene som må slå til. Rot-/fokuspersoner og dynasti-boks er alltid unntatt"
   }
 }
